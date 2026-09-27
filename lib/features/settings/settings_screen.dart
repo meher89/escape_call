@@ -4,11 +4,12 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../l10n/l10n.dart';
 import '../../services/audio_service.dart';
 import '../call_setup/ringtone_option.dart';
 import 'app_settings.dart';
 
-/// Minimal local settings — theme, default ringtone, about.
+/// Minimal local settings — theme, language, default ringtone, about.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -35,7 +36,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open privacy policy link.')),
+        SnackBar(content: Text(context.l10n.couldNotOpenPrivacyLink)),
       );
     }
   }
@@ -51,37 +52,76 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await audio.playPreview(path);
   }
 
+  String _ringtoneTitle(RingtoneOption option, AppLocalizations l10n) {
+    return switch (option.id) {
+      RingtoneOption.defaultId => l10n.ringtoneEscapeDefault,
+      'bundled_classic' => l10n.ringtoneClassicPulse,
+      'bundled_soft' => l10n.ringtoneSoftChime,
+      'bundled_messenger' => l10n.ringtoneMessenger,
+      _ => option.isBundled ? option.title : l10n.ringtoneCustom,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(appSettingsProvider);
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final versionLabel = _packageInfo == null
         ? '…'
         : '${_packageInfo!.version} (${_packageInfo!.buildNumber})';
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(l10n.settings),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Text('Appearance', style: theme.textTheme.titleSmall),
+          Text(l10n.appearance, style: theme.textTheme.titleSmall),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             secondary: const Icon(Icons.dark_mode_outlined),
-            title: const Text('Dark mode'),
-            subtitle: const Text('Use the dark theme across the app'),
+            title: Text(l10n.darkMode),
+            subtitle: Text(l10n.darkModeSubtitle),
             value: settings.darkMode,
             onChanged: (value) {
               ref.read(appSettingsProvider.notifier).setDarkMode(value);
             },
           ),
           const Divider(height: 32),
-          Text('Default ringtone', style: theme.textTheme.titleSmall),
+          Text(l10n.language, style: theme.textTheme.titleSmall),
           const SizedBox(height: 4),
           Text(
-            'Used when creating a new fake call.',
+            l10n.languageSubtitle,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 8),
+          for (final option in _languageOptions(l10n))
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                settings.localeCode == option.code
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_off,
+                color: settings.localeCode == option.code
+                    ? theme.colorScheme.primary
+                    : null,
+              ),
+              title: Text(option.label),
+              onTap: () {
+                ref
+                    .read(appSettingsProvider.notifier)
+                    .setLocaleCode(option.code);
+              },
+            ),
+          const Divider(height: 32),
+          Text(l10n.defaultRingtone, style: theme.textTheme.titleSmall),
+          const SizedBox(height: 4),
+          Text(
+            l10n.defaultRingtoneHint,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -98,9 +138,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ? theme.colorScheme.primary
                     : null,
               ),
-              title: Text(option.title),
+              title: Text(_ringtoneTitle(option, l10n)),
               trailing: IconButton(
-                tooltip: 'Preview',
+                tooltip: l10n.preview,
                 onPressed: () => _previewRingtone(option.path),
                 icon: Icon(
                   _previewingPath == option.path
@@ -115,25 +155,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               },
             ),
           const Divider(height: 32),
-          Text('About', style: theme.textTheme.titleSmall),
+          Text(l10n.about, style: theme.textTheme.titleSmall),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.info_outline),
-            title: const Text(AppConstants.appName),
-            subtitle: Text('Version $versionLabel'),
+            title: Text(l10n.appName),
+            subtitle: Text(l10n.versionLabel(versionLabel)),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.privacy_tip_outlined),
-            title: const Text('Privacy policy'),
-            subtitle: const Text('Opens in your browser'),
+            title: Text(l10n.privacyPolicy),
+            subtitle: Text(l10n.opensInBrowser),
             trailing: const Icon(Icons.open_in_new, size: 18),
             onTap: _openPrivacyPolicy,
           ),
           const SizedBox(height: 8),
           Text(
-            'Escape Call stores everything on this device. '
-            'There is no account, login, or cloud sync.',
+            l10n.aboutPrivacyBlurb,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -143,3 +182,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 }
+
+class _LanguageOption {
+  const _LanguageOption(this.code, this.label);
+  final String? code;
+  final String label;
+}
+
+List<_LanguageOption> _languageOptions(AppLocalizations l10n) => [
+      _LanguageOption(null, l10n.languageSystem),
+      _LanguageOption('en', l10n.languageEnglish),
+      _LanguageOption('fr', l10n.languageFrench),
+      _LanguageOption('ar', l10n.languageArabic),
+    ];

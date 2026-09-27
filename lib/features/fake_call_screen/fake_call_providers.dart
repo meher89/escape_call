@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/models/call_type.dart';
 import '../../data/models/fake_call_profile.dart';
 import '../../data/repositories/fake_call_repository.dart';
 
@@ -7,10 +8,12 @@ class FakeCallRouteFallback {
   const FakeCallRouteFallback({
     this.callerName,
     this.callerNumber,
+    this.callType,
   });
 
   final String? callerName;
   final String? callerNumber;
+  final CallType? callType;
 }
 
 class ActiveFakeCallProfileId extends Notifier<String?> {
@@ -33,7 +36,7 @@ final activeFakeCallProfileIdProvider =
   ActiveFakeCallProfileId.new,
 );
 
-/// Optional route fallbacks when Hive has no row yet (cold start from notification).
+/// Optional route fallbacks when JSON has no row yet (cold start from notification).
 final activeFakeCallRouteFallbackProvider =
     NotifierProvider<ActiveFakeCallRouteFallback, FakeCallRouteFallback?>(
   ActiveFakeCallRouteFallback.new,
@@ -48,6 +51,7 @@ final activeFakeCallProfileProvider = Provider<FakeCallProfile?>((ref) {
   if (stored != null) return stored;
 
   final fallback = ref.watch(activeFakeCallRouteFallbackProvider);
+  final type = fallback?.callType ?? CallType.phone;
   return FakeCallProfile(
     id: id,
     callerName: fallback?.callerName?.isNotEmpty == true
@@ -55,6 +59,7 @@ final activeFakeCallProfileProvider = Provider<FakeCallProfile?>((ref) {
         : 'Unknown',
     callerNumber: fallback?.callerNumber ?? '',
     scheduledTime: DateTime.now(),
-    backgroundColor: 0xFF1B4332,
+    backgroundColor: type.defaultBackgroundArgb,
+    callType: type,
   );
 });

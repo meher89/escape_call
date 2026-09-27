@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../services/audio_service.dart';
 import 'ringtone_option.dart';
 import 'ringtone_service.dart';
@@ -88,6 +89,7 @@ class _RingtonePickerSectionState extends ConsumerState<RingtonePickerSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final options = <RingtoneOption>[
       ...RingtoneOption.bundled,
       if (_deviceSelection != null) _deviceSelection!,
@@ -96,10 +98,10 @@ class _RingtonePickerSectionState extends ConsumerState<RingtonePickerSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Ringtone', style: theme.textTheme.titleSmall),
+        Text(l10n.ringtone, style: theme.textTheme.titleSmall),
         const SizedBox(height: 4),
         Text(
-          'Bundled tones, or pick one from this device.',
+          l10n.ringtoneHint,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -116,10 +118,10 @@ class _RingtonePickerSectionState extends ConsumerState<RingtonePickerSection> {
                   : Icons.radio_button_off,
               color: selected ? theme.colorScheme.primary : null,
             ),
-            title: Text(option.title),
-            subtitle: Text(option.isBundled ? 'Bundled' : 'From device'),
+            title: Text(_localizedTitle(l10n, option)),
+            subtitle: Text(option.isBundled ? l10n.bundled : l10n.fromDevice),
             trailing: IconButton(
-              tooltip: 'Preview',
+              tooltip: l10n.preview,
               onPressed: () => _preview(option),
               icon: Icon(
                 selected && _previewing
@@ -131,12 +133,30 @@ class _RingtonePickerSectionState extends ConsumerState<RingtonePickerSection> {
           );
         }),
         const SizedBox(height: 4),
-        OutlinedButton.icon(
-          onPressed: _pickFromDevice,
-          icon: const Icon(Icons.library_music_outlined),
-          label: const Text('Choose device ringtone'),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _pickFromDevice,
+            icon: const Icon(Icons.library_music_outlined),
+            label: Text(l10n.chooseDeviceRingtone),
+          ),
         ),
       ],
     );
   }
+}
+
+String _localizedTitle(AppLocalizations l10n, RingtoneOption option) {
+  if (!option.isBundled) {
+    return option.title == 'Custom ringtone'
+        ? l10n.ringtoneCustom
+        : option.title;
+  }
+  return switch (option.id) {
+    RingtoneOption.defaultId => l10n.ringtoneEscapeDefault,
+    'bundled_classic' => l10n.ringtoneClassicPulse,
+    'bundled_soft' => l10n.ringtoneSoftChime,
+    'bundled_messenger' => l10n.ringtoneMessenger,
+    _ => option.title,
+  };
 }

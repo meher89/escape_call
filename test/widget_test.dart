@@ -40,6 +40,7 @@ void main() {
         child: const EscapeCallApp(),
       ),
     );
+    await tester.pumpAndSettle();
 
     expect(find.text('Escape Call'), findsOneWidget);
     expect(find.text('No upcoming calls'), findsOneWidget);

@@ -1,3 +1,5 @@
+import 'call_type.dart';
+
 /// A scheduled fake-call profile persisted as JSON on device.
 class FakeCallProfile {
   FakeCallProfile({
@@ -9,6 +11,7 @@ class FakeCallProfile {
     this.voiceRecordingPath,
     required this.scheduledTime,
     required this.backgroundColor,
+    this.callType = CallType.phone,
     this.isDualSim = false,
     this.isNightMode = false,
   });
@@ -23,6 +26,7 @@ class FakeCallProfile {
 
   /// ARGB color value (e.g. `0xFF1B4332`).
   int backgroundColor;
+  CallType callType;
   bool isDualSim;
   bool isNightMode;
 
@@ -35,6 +39,7 @@ class FakeCallProfile {
     String? voiceRecordingPath,
     DateTime? scheduledTime,
     int? backgroundColor,
+    CallType? callType,
     bool? isDualSim,
     bool? isNightMode,
     bool clearPhotoPath = false,
@@ -53,6 +58,7 @@ class FakeCallProfile {
           : (voiceRecordingPath ?? this.voiceRecordingPath),
       scheduledTime: scheduledTime ?? this.scheduledTime,
       backgroundColor: backgroundColor ?? this.backgroundColor,
+      callType: callType ?? this.callType,
       isDualSim: isDualSim ?? this.isDualSim,
       isNightMode: isNightMode ?? this.isNightMode,
     );
@@ -67,6 +73,7 @@ class FakeCallProfile {
         'voiceRecordingPath': voiceRecordingPath,
         'scheduledTime': scheduledTime.toIso8601String(),
         'backgroundColor': backgroundColor,
+        'callType': callType.storageValue,
         'isDualSim': isDualSim,
         'isNightMode': isNightMode,
       };
@@ -81,6 +88,7 @@ class FakeCallProfile {
       voiceRecordingPath: json['voiceRecordingPath'] as String?,
       scheduledTime: DateTime.parse(json['scheduledTime'] as String),
       backgroundColor: (json['backgroundColor'] as num?)?.toInt() ?? 0xFF1B4332,
+      callType: CallType.fromStorage(json['callType'] as String?),
       isDualSim: json['isDualSim'] as bool? ?? false,
       isNightMode: json['isNightMode'] as bool? ?? false,
     );
@@ -88,7 +96,8 @@ class FakeCallProfile {
 
   @override
   String toString() {
-    return 'FakeCallProfile(id: $id, callerName: $callerName, '
-        'callerNumber: $callerNumber, scheduledTime: $scheduledTime)';
+    return 'FakeCallProfile(id: $id, callType: $callType, '
+        'callerName: $callerName, callerNumber: $callerNumber, '
+        'scheduledTime: $scheduledTime)';
   }
 }

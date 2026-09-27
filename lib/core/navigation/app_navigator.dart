@@ -45,6 +45,7 @@ void openFakeCallScreen(FakeCallLaunchRequest request) {
         profileId: request.profileId,
         callerName: request.callerName,
         callerNumber: request.callerNumber,
+        callType: request.callType,
       ),
     );
   }

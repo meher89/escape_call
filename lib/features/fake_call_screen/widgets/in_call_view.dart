@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/models/call_type.dart';
+import '../../../l10n/l10n.dart';
 import '../../../data/models/fake_call_profile.dart';
 import '../fake_call_session.dart';
 import 'call_action_button.dart';
 import 'caller_avatar.dart';
+import 'messenger_call_views.dart';
+import 'whatsapp_call_views.dart';
 
 class InCallView extends StatelessWidget {
   const InCallView({
@@ -23,6 +27,50 @@ class InCallView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return switch (profile.callType) {
+      CallType.whatsapp => WhatsAppInCallView(
+          profile: profile,
+          elapsed: elapsed,
+          speakerOn: speakerOn,
+          onToggleSpeaker: onToggleSpeaker,
+          onHangUp: onHangUp,
+        ),
+      CallType.messenger => MessengerInCallView(
+          profile: profile,
+          elapsed: elapsed,
+          speakerOn: speakerOn,
+          onToggleSpeaker: onToggleSpeaker,
+          onHangUp: onHangUp,
+        ),
+      CallType.phone => _PhoneInCallView(
+          profile: profile,
+          elapsed: elapsed,
+          speakerOn: speakerOn,
+          onToggleSpeaker: onToggleSpeaker,
+          onHangUp: onHangUp,
+        ),
+    };
+  }
+}
+
+class _PhoneInCallView extends StatelessWidget {
+  const _PhoneInCallView({
+    required this.profile,
+    required this.elapsed,
+    required this.speakerOn,
+    required this.onToggleSpeaker,
+    required this.onHangUp,
+  });
+
+  final FakeCallProfile profile;
+  final Duration elapsed;
+  final bool speakerOn;
+  final VoidCallback onToggleSpeaker;
+  final VoidCallback onHangUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final textColor = Colors.white.withValues(
       alpha: profile.isNightMode ? 0.92 : 1,
     );
@@ -68,7 +116,9 @@ class InCallView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              profile.callerNumber.isEmpty ? 'On call' : profile.callerNumber,
+              profile.callerNumber.isEmpty
+                  ? profile.callType.inCallLabel(l10n)
+                  : profile.callerNumber,
               style: TextStyle(
                 color: textColor.withValues(alpha: 0.65),
                 fontSize: 16,
@@ -81,20 +131,20 @@ class InCallView extends StatelessWidget {
                 _RoundToggle(
                   active: speakerOn,
                   icon: Icons.volume_up_rounded,
-                  label: 'Speaker',
+                  label: l10n.speaker,
                   onPressed: onToggleSpeaker,
                 ),
                 CallActionButton(
                   color: const Color(0xFFE74C3C),
                   icon: Icons.call_end_rounded,
-                  label: 'End',
+                  label: l10n.end,
                   onPressed: onHangUp,
                   size: 78,
                 ),
                 _RoundToggle(
                   active: false,
                   icon: Icons.mic_off_rounded,
-                  label: 'Mute',
+                  label: l10n.mute,
                   onPressed: () {},
                   enabled: false,
                 ),

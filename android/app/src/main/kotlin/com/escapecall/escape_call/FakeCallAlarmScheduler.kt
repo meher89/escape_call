@@ -14,6 +14,7 @@ object FakeCallAlarmScheduler {
     const val EXTRA_PROFILE_ID = "profileId"
     const val EXTRA_CALLER_NAME = "callerName"
     const val EXTRA_CALLER_NUMBER = "callerNumber"
+    const val EXTRA_CALL_TYPE = "callType"
     const val EXTRA_LAUNCH_FAKE_CALL = "launchFakeCall"
     const val EXTRA_NOTIFICATION_ID = "notificationId"
 
@@ -24,6 +25,7 @@ object FakeCallAlarmScheduler {
         profileId: String,
         callerName: String,
         callerNumber: String,
+        callType: String = "phone",
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val pending = pendingIntent(
@@ -32,6 +34,7 @@ object FakeCallAlarmScheduler {
             profileId,
             callerName,
             callerNumber,
+            callType,
         )
 
         // Cancel any previous alarm for this id first.
@@ -57,6 +60,7 @@ object FakeCallAlarmScheduler {
             profileId = "",
             callerName = "",
             callerNumber = "",
+            callType = "phone",
         )
         alarmManager.cancel(pending)
         pending.cancel()
@@ -68,6 +72,7 @@ object FakeCallAlarmScheduler {
         profileId: String,
         callerName: String,
         callerNumber: String,
+        callType: String,
     ): PendingIntent {
         val intent = Intent(context, FakeCallAlarmReceiver::class.java).apply {
             action = FakeCallAlarmReceiver.ACTION_FIRE
@@ -75,6 +80,7 @@ object FakeCallAlarmScheduler {
             putExtra(EXTRA_PROFILE_ID, profileId)
             putExtra(EXTRA_CALLER_NAME, callerName)
             putExtra(EXTRA_CALLER_NUMBER, callerNumber)
+            putExtra(EXTRA_CALL_TYPE, callType)
         }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         return PendingIntent.getBroadcast(context, notificationId, intent, flags)

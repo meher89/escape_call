@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../l10n/l10n.dart';
+
 class CallActionButton extends StatelessWidget {
   const CallActionButton({
     super.key,
@@ -73,6 +75,7 @@ class _SlideToAnswerState extends State<SlideToAnswer> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
@@ -106,9 +109,9 @@ class _SlideToAnswerState extends State<SlideToAnswer> {
                   child: Center(
                     child: Opacity(
                       opacity: (1 - progress * 1.2).clamp(0.15, 1),
-                      child: const Text(
-                        'Slide to answer',
-                        style: TextStyle(
+                      child: Text(
+                        l10n.slideToAnswer,
+                        style: const TextStyle(
                           color: Colors.white70,
                           fontWeight: FontWeight.w500,
                           letterSpacing: 0.3,

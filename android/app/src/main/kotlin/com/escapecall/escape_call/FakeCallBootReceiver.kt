@@ -46,6 +46,7 @@ class FakeCallBootReceiver : BroadcastReceiver() {
                     profileId = profileId,
                     callerName = obj.optString("callerName"),
                     callerNumber = obj.optString("callerNumber"),
+                    callType = obj.optString("callType").ifEmpty { "phone" },
                 )
             }
         } catch (_: Exception) {

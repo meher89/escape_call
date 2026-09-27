@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../data/models/call_type.dart';
+import '../../../l10n/l10n.dart';
 import '../../../data/models/fake_call_profile.dart';
 import 'call_action_button.dart';
 import 'caller_avatar.dart';
+import 'messenger_call_views.dart';
+import 'whatsapp_call_views.dart';
 
 class IncomingCallView extends StatelessWidget {
   const IncomingCallView({
@@ -18,6 +22,40 @@ class IncomingCallView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return switch (profile.callType) {
+      CallType.whatsapp => WhatsAppIncomingView(
+          profile: profile,
+          onAnswer: onAnswer,
+          onDecline: onDecline,
+        ),
+      CallType.messenger => MessengerIncomingView(
+          profile: profile,
+          onAnswer: onAnswer,
+          onDecline: onDecline,
+        ),
+      CallType.phone => _PhoneIncomingView(
+          profile: profile,
+          onAnswer: onAnswer,
+          onDecline: onDecline,
+        ),
+    };
+  }
+}
+
+class _PhoneIncomingView extends StatelessWidget {
+  const _PhoneIncomingView({
+    required this.profile,
+    required this.onAnswer,
+    required this.onDecline,
+  });
+
+  final FakeCallProfile profile;
+  final VoidCallback onAnswer;
+  final VoidCallback onDecline;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final textColor = Colors.white.withValues(
       alpha: profile.isNightMode ? 0.92 : 1,
     );
@@ -29,7 +67,7 @@ class IncomingCallView extends StatelessWidget {
           children: [
             const SizedBox(height: 12),
             Text(
-              'Incoming call',
+              profile.callType.incomingLabel(l10n),
               style: TextStyle(
                 color: textColor.withValues(alpha: 0.72),
                 fontSize: 15,
@@ -39,7 +77,7 @@ class IncomingCallView extends StatelessWidget {
             ),
             if (profile.isDualSim) ...[
               const SizedBox(height: 10),
-              const _SimBadge(label: 'SIM 1'),
+              _SimBadge(label: l10n.sim1),
             ],
             const Spacer(flex: 2),
             CallerAvatar(
@@ -60,9 +98,7 @@ class IncomingCallView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              profile.callerNumber.isEmpty
-                  ? 'Mobile'
-                  : profile.callerNumber,
+              profile.callerNumber.isEmpty ? l10n.mobile : profile.callerNumber,
               style: TextStyle(
                 color: textColor.withValues(alpha: 0.7),
                 fontSize: 17,
@@ -75,13 +111,13 @@ class IncomingCallView extends StatelessWidget {
                 CallActionButton(
                   color: const Color(0xFFE74C3C),
                   icon: Icons.call_end_rounded,
-                  label: 'Decline',
+                  label: l10n.decline,
                   onPressed: onDecline,
                 ),
                 CallActionButton(
                   color: const Color(0xFF2ECC71),
                   icon: Icons.call_rounded,
-                  label: 'Answer',
+                  label: l10n.answer,
                   onPressed: onAnswer,
                 ),
               ],

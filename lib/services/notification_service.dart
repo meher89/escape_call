@@ -9,6 +9,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../data/models/call_type.dart';
+
 /// Payload keys / helpers for opening [FakeCallScreen] from a notification.
 abstract final class FakeCallNotificationPayload {
   static const separator = '|';
@@ -17,16 +19,22 @@ abstract final class FakeCallNotificationPayload {
     required String profileId,
     String? callerName,
     String? callerNumber,
+    String? callType,
   }) {
     return [
       profileId,
       callerName ?? '',
       callerNumber ?? '',
+      callType ?? '',
     ].join(separator);
   }
 
-  static ({String profileId, String? callerName, String? callerNumber})?
-      decode(String? payload) {
+  static ({
+    String profileId,
+    String? callerName,
+    String? callerNumber,
+    String? callType,
+  })? decode(String? payload) {
     if (payload == null || payload.isEmpty) return null;
     final parts = payload.split(separator);
     if (parts.isEmpty || parts.first.isEmpty) return null;
@@ -34,6 +42,7 @@ abstract final class FakeCallNotificationPayload {
       profileId: parts[0],
       callerName: parts.length > 1 && parts[1].isNotEmpty ? parts[1] : null,
       callerNumber: parts.length > 2 && parts[2].isNotEmpty ? parts[2] : null,
+      callType: parts.length > 3 && parts[3].isNotEmpty ? parts[3] : null,
     );
   }
 }
@@ -157,6 +166,7 @@ class NotificationService {
             profileId: decoded.profileId,
             callerName: decoded.callerName,
             callerNumber: decoded.callerNumber,
+            callType: CallType.fromStorage(decoded.callType),
           );
         }
       }
@@ -178,6 +188,7 @@ class NotificationService {
         profileId: profileId,
         callerName: args['callerName']?.toString(),
         callerNumber: args['callerNumber']?.toString(),
+        callType: CallType.fromStorage(args['callType']?.toString()),
       );
       // Consume native pending so takePendingLaunch does not double-fire.
       try {
@@ -201,6 +212,7 @@ class NotificationService {
         profileId: profileId,
         callerName: raw['callerName']?.toString(),
         callerNumber: raw['callerNumber']?.toString(),
+        callType: CallType.fromStorage(raw['callType']?.toString()),
       );
     } on MissingPluginException {
       return null;
@@ -256,6 +268,7 @@ class NotificationService {
         profileId: decoded.profileId,
         callerName: decoded.callerName,
         callerNumber: decoded.callerNumber,
+        callType: CallType.fromStorage(decoded.callType),
       ),
     );
   }
@@ -357,6 +370,7 @@ class NotificationService {
     required String callerName,
     required String callerNumber,
     required DateTime when,
+    CallType callType = CallType.phone,
   }) async {
     await initialize();
 
@@ -367,6 +381,9 @@ class NotificationService {
     }
 
     final id = notificationIdForProfile(profileId);
+    final body = callerNumber.isEmpty
+        ? callType.notificationIncomingLabel
+        : '${callType.notificationShortLabel} · $callerNumber';
 
     if (!kIsWeb && Platform.isAndroid) {
       // Cancel any legacy plugin schedule for this id.
@@ -376,6 +393,7 @@ class NotificationService {
         'profileId': profileId,
         'callerName': callerName,
         'callerNumber': callerNumber,
+        'callType': callType.storageValue,
         'whenMillis': when.millisecondsSinceEpoch,
       });
       return;
@@ -385,6 +403,7 @@ class NotificationService {
       profileId: profileId,
       callerName: callerName,
       callerNumber: callerNumber,
+      callType: callType.storageValue,
     );
 
     await _plugin.cancel(id: id);
@@ -394,7 +413,7 @@ class NotificationService {
       notificationDetails: _incomingCallDetails(),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       title: callerName,
-      body: callerNumber.isEmpty ? 'Incoming call' : callerNumber,
+      body: body,
       payload: payload,
     );
   }
@@ -403,18 +422,22 @@ class NotificationService {
     required String profileId,
     required String callerName,
     required String callerNumber,
+    CallType callType = CallType.phone,
   }) async {
     await initialize();
     final id = notificationIdForProfile(profileId);
     await _plugin.show(
       id: id,
       title: callerName,
-      body: callerNumber.isEmpty ? 'Incoming call' : callerNumber,
+      body: callerNumber.isEmpty
+          ? callType.notificationIncomingLabel
+          : '${callType.notificationShortLabel} · $callerNumber',
       notificationDetails: _incomingCallDetails(),
       payload: FakeCallNotificationPayload.encode(
         profileId: profileId,
         callerName: callerName,
         callerNumber: callerNumber,
+        callType: callType.storageValue,
       ),
     );
   }
@@ -448,11 +471,13 @@ class FakeCallLaunchRequest {
     required this.profileId,
     this.callerName,
     this.callerNumber,
+    this.callType = CallType.phone,
   });
 
   final String profileId;
   final String? callerName;
   final String? callerNumber;
+  final CallType callType;
 }
 
 /// Required top-level entry point for background notification responses.

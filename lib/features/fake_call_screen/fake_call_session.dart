@@ -61,7 +61,9 @@ class FakeCallSession extends Notifier<FakeCallSessionState> {
       await ref.read(notificationServiceProvider).cancelForProfile(profileId);
     }
 
-    await _audio.playRingtone(path: profile?.ringtonePath);
+    final ringtone =
+        profile?.callType.fixedRingtonePath ?? profile?.ringtonePath;
+    await _audio.playRingtone(path: ringtone);
   }
 
   Future<void> answer() async {

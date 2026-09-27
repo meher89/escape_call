@@ -28,6 +28,10 @@ class FakeCallAlarmReceiver : BroadcastReceiver() {
             }
         val callerNumber =
             intent.getStringExtra(FakeCallAlarmScheduler.EXTRA_CALLER_NUMBER).orEmpty()
+        val callType =
+            intent.getStringExtra(FakeCallAlarmScheduler.EXTRA_CALL_TYPE).orEmpty().ifEmpty {
+                "phone"
+            }
         val notificationId = intent.getIntExtra(
             FakeCallAlarmScheduler.EXTRA_NOTIFICATION_ID,
             profileId.hashCode() and 0x7fffffff,
@@ -44,8 +48,8 @@ class FakeCallAlarmReceiver : BroadcastReceiver() {
 
         try {
             ensureChannel(context)
-            val launchIntent = buildLaunchIntent(context, profileId, callerName, callerNumber)
-            // Best-effort auto-open (works when BAL allows it — recent task, FSI, etc.).
+            val launchIntent =
+                buildLaunchIntent(context, profileId, callerName, callerNumber, callType)
             try {
                 context.startActivity(launchIntent)
             } catch (_: Exception) {
@@ -57,6 +61,7 @@ class FakeCallAlarmReceiver : BroadcastReceiver() {
                 profileId,
                 callerName,
                 callerNumber,
+                callType,
                 launchIntent,
             )
         } finally {
@@ -69,6 +74,7 @@ class FakeCallAlarmReceiver : BroadcastReceiver() {
         profileId: String,
         callerName: String,
         callerNumber: String,
+        callType: String,
     ): Intent {
         return Intent(context, MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
@@ -80,6 +86,7 @@ class FakeCallAlarmReceiver : BroadcastReceiver() {
             putExtra(FakeCallAlarmScheduler.EXTRA_PROFILE_ID, profileId)
             putExtra(FakeCallAlarmScheduler.EXTRA_CALLER_NAME, callerName)
             putExtra(FakeCallAlarmScheduler.EXTRA_CALLER_NUMBER, callerNumber)
+            putExtra(FakeCallAlarmScheduler.EXTRA_CALL_TYPE, callType)
         }
     }
 
@@ -89,6 +96,7 @@ class FakeCallAlarmReceiver : BroadcastReceiver() {
         profileId: String,
         callerName: String,
         callerNumber: String,
+        callType: String,
         launchIntent: Intent,
     ) {
         val contentPi = PendingIntent.getActivity(
@@ -97,7 +105,6 @@ class FakeCallAlarmReceiver : BroadcastReceiver() {
             launchIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        // Separate request code so FSI PendingIntent is distinct from content tap.
         val fullScreenPi = PendingIntent.getActivity(
             context,
             notificationId + 1_000_000,
@@ -105,10 +112,17 @@ class FakeCallAlarmReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val typeLabel = when (callType) {
+            "whatsapp" -> "WhatsApp voice call"
+            "messenger" -> "Messenger voice call"
+            else -> "Incoming call"
+        }
+        val body = if (callerNumber.isEmpty()) typeLabel else "$typeLabel · $callerNumber"
+
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(callerName)
-            .setContentText(callerNumber.ifEmpty { "Incoming call" })
+            .setContentText(body)
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -125,8 +139,7 @@ class FakeCallAlarmReceiver : BroadcastReceiver() {
             // Notifications blocked — activity start above is the only path.
         }
 
-        // Keep profile id available if Flutter engine was not ready at startActivity time.
-        MainActivity.storePendingLaunch(profileId, callerName, callerNumber)
+        MainActivity.storePendingLaunch(profileId, callerName, callerNumber, callType)
     }
 
     private fun ensureChannel(context: Context) {

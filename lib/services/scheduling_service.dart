@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/utils/permission_dialogs.dart';
+import '../l10n/l10n.dart';
 import '../core/utils/result.dart';
+import '../data/models/call_type.dart';
 import '../data/models/fake_call_profile.dart';
 import 'notification_service.dart';
 
@@ -49,16 +51,14 @@ class SchedulingService {
     BuildContext context,
     FakeCallPermissionKind kind,
   ) async {
+    final l10n = context.l10n;
     switch (kind) {
       case FakeCallPermissionKind.notifications:
         final ok = await showPermissionRationaleDialog(
           context: context,
-          title: 'Allow notifications',
-          message:
-              'Escape Call needs notification permission so your scheduled '
-              'fake call can alert you at the right time — including when the '
-              'app is in the background.',
-          confirmLabel: 'Allow',
+          title: l10n.allowNotificationsTitle,
+          message: l10n.allowNotificationsBody,
+          confirmLabel: l10n.allow,
         );
         if (!ok) return false;
         return _notifications.requestNotificationsPermission();
@@ -66,13 +66,9 @@ class SchedulingService {
       case FakeCallPermissionKind.exactAlarms:
         final ok = await showPermissionRationaleDialog(
           context: context,
-          title: 'Allow exact alarms',
-          message:
-              'On Android 12 and newer, Escape Call needs the "Alarms & '
-              'reminders" permission so the fake call fires at the precise '
-              'time you chose — even if the phone is in Doze / battery saver.\n\n'
-              'You will be taken to system settings to turn this on for Escape Call.',
-          confirmLabel: 'Open settings',
+          title: l10n.allowExactAlarmsTitle,
+          message: l10n.allowExactAlarmsBody,
+          confirmLabel: l10n.openSettings,
         );
         if (!ok) return false;
         await _notifications.requestExactAlarmsPermission();
@@ -82,13 +78,9 @@ class SchedulingService {
       case FakeCallPermissionKind.fullScreenIntent:
         final ok = await showPermissionRationaleDialog(
           context: context,
-          title: 'Allow full-screen calls',
-          message:
-              'To open the fake call over the lock screen like a real phone '
-              'call, Android needs the full-screen intent permission '
-              '(required on Android 14+).\n\n'
-              'You will be taken to system settings to allow this for Escape Call.',
-          confirmLabel: 'Open settings',
+          title: l10n.allowFullScreenTitle,
+          message: l10n.allowFullScreenBody,
+          confirmLabel: l10n.openSettings,
         );
         if (!ok) return false;
         await _notifications.requestFullScreenIntentPermission();
@@ -100,30 +92,29 @@ class SchedulingService {
     BuildContext context,
     FakeCallPermissionStatus status,
   ) async {
+    final l10n = context.l10n;
     final labels = status.missing.map((k) {
       switch (k) {
         case FakeCallPermissionKind.notifications:
-          return 'Notifications';
+          return l10n.permNotifications;
         case FakeCallPermissionKind.exactAlarms:
-          return 'Alarms & reminders (exact alarms)';
+          return l10n.permExactAlarms;
         case FakeCallPermissionKind.fullScreenIntent:
-          return 'Full-screen notifications';
+          return l10n.permFullScreen;
       }
     }).join('\n• ');
 
     await showDialog<void>(
       context: context,
       builder: (dialogContext) {
+        final dialogL10n = dialogContext.l10n;
         return AlertDialog(
-          title: const Text('Permission still required'),
-          content: Text(
-            'These permissions are still off, so the fake call cannot be '
-            'scheduled reliably:\n\n• $labels',
-          ),
+          title: Text(dialogL10n.permissionStillRequiredTitle),
+          content: Text(dialogL10n.permissionStillRequiredBody(labels)),
           actions: [
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('OK'),
+              child: Text(dialogL10n.ok),
             ),
           ],
         );
@@ -144,6 +135,7 @@ class SchedulingService {
       callerName: profile.callerName,
       callerNumber: profile.callerNumber,
       when: profile.scheduledTime,
+      callType: profile.callType,
     );
   }
 
@@ -153,6 +145,7 @@ class SchedulingService {
     required String callerName,
     required String callerNumber,
     required DateTime when,
+    CallType callType = CallType.phone,
   }) async {
     final permitted = await ensurePermissions(context);
     if (!permitted) {
@@ -184,6 +177,7 @@ class SchedulingService {
         callerName: callerName,
         callerNumber: callerNumber,
         when: when,
+        callType: callType,
       );
       return const Success(null);
     } catch (e) {
@@ -203,6 +197,7 @@ class SchedulingService {
     required String callerName,
     required String callerNumber,
     required DateTime when,
+    CallType callType = CallType.phone,
   }) async {
     await cancelScheduledCall(profileId);
     if (!context.mounted) {
@@ -214,6 +209,7 @@ class SchedulingService {
       callerName: callerName,
       callerNumber: callerNumber,
       when: when,
+      callType: callType,
     );
   }
 
@@ -227,6 +223,7 @@ class SchedulingService {
       callerName: profile.callerName,
       callerNumber: profile.callerNumber,
       when: profile.scheduledTime,
+      callType: profile.callType,
     );
   }
 
@@ -254,6 +251,7 @@ class SchedulingService {
           callerName: profile.callerName,
           callerNumber: profile.callerNumber,
           when: profile.scheduledTime,
+          callType: profile.callType,
         );
       } catch (_) {
         // Skip individual failures so one bad row does not block the rest.

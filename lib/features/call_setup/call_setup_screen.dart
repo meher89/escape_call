@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../core/utils/result.dart';
+import '../../data/models/call_type.dart';
+import '../../l10n/l10n.dart';
 import '../../data/models/fake_call_profile.dart';
 import '../../data/repositories/fake_call_repository.dart';
 import '../../services/scheduling_service.dart';
@@ -14,6 +16,7 @@ import '../settings/app_settings.dart';
 import 'ringtone_option.dart';
 import 'ringtone_picker_section.dart';
 import 'voice_recording_section.dart';
+import 'widgets/call_type_logos.dart';
 
 /// Form to create / edit a fake call and schedule its notification.
 class CallSetupScreen extends ConsumerStatefulWidget {
@@ -37,6 +40,7 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
   late String _ringtonePath;
   DateTime _scheduledTime = DateTime.now().add(const Duration(minutes: 1));
   Color _backgroundColor = const Color(0xFF1B4332);
+  CallType _callType = CallType.phone;
   bool _isDualSim = false;
   bool _isNightMode = false;
   bool _saving = false;
@@ -68,13 +72,30 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
     setState(() {
       _photoPath = existing.photoPath;
       _voiceRecordingPath = existing.voiceRecordingPath;
-      _ringtonePath = existing.ringtonePath?.isNotEmpty == true
-          ? existing.ringtonePath!
-          : ref.read(appSettingsProvider).defaultRingtonePath;
+      _ringtonePath = existing.callType.fixedRingtonePath ??
+          (existing.ringtonePath?.isNotEmpty == true
+              ? existing.ringtonePath!
+              : ref.read(appSettingsProvider).defaultRingtonePath);
       _scheduledTime = existing.scheduledTime;
       _backgroundColor = Color(existing.backgroundColor);
+      _callType = existing.callType;
       _isDualSim = existing.isDualSim;
       _isNightMode = existing.isNightMode;
+    });
+  }
+
+  void _selectCallType(CallType type) {
+    setState(() {
+      _callType = type;
+      _backgroundColor = Color(type.defaultBackgroundArgb);
+      if (!type.showsDualSim) _isDualSim = false;
+      final fixed = type.fixedRingtonePath;
+      if (fixed != null) {
+        _ringtonePath = fixed;
+        _numberController.clear();
+      } else if (_ringtonePath == CallType.messenger.fixedRingtonePath) {
+        _ringtonePath = ref.read(appSettingsProvider).defaultRingtonePath;
+      }
     });
   }
 
@@ -103,7 +124,7 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not open contacts: $e')),
+        SnackBar(content: Text(context.l10n.couldNotOpenContacts('$e'))),
       );
     } finally {
       if (mounted) setState(() => _pickingContact = false);
@@ -153,9 +174,7 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
     final when = _scheduledTime;
     if (!when.isAfter(DateTime.now())) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pick a schedule time in the future.'),
-        ),
+        SnackBar(content: Text(context.l10n.pickFutureTime)),
       );
       return;
     }
@@ -169,13 +188,16 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
     final profile = FakeCallProfile(
       id: id,
       callerName: _nameController.text.trim(),
-      callerNumber: _numberController.text.trim(),
+      callerNumber: _callType.showsIdentityField
+          ? _numberController.text.trim()
+          : '',
       photoPath: _photoPath,
-      ringtonePath: _ringtonePath,
+      ringtonePath: _callType.fixedRingtonePath ?? _ringtonePath,
       voiceRecordingPath: _voiceRecordingPath,
       scheduledTime: when,
       backgroundColor: _backgroundColor.toARGB32(),
-      isDualSim: _isDualSim,
+      callType: _callType,
+      isDualSim: _callType.showsDualSim ? _isDualSim : false,
       isNightMode: _isNightMode,
     );
 
@@ -192,6 +214,7 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
 
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final l10n = context.l10n;
 
     switch (scheduled) {
       case Success():
@@ -199,8 +222,8 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
           SnackBar(
             content: Text(
               _isEditing
-                  ? 'Updated and rescheduled ${profile.callerName}'
-                  : 'Scheduled fake call from ${profile.callerName}',
+                  ? l10n.updatedAndRescheduled(profile.callerName)
+                  : l10n.scheduledFakeCallFrom(profile.callerName),
             ),
           ),
         );
@@ -208,9 +231,7 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
       case Failure(:final message):
         messenger.showSnackBar(
           SnackBar(
-            content: Text(
-              'Saved profile, but scheduling failed: $message',
-            ),
+            content: Text(l10n.savedButSchedulingFailed(message)),
           ),
         );
         // Profile is persisted; user can reopen to retry scheduling.
@@ -221,10 +242,11 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit fake call' : 'New fake call'),
+        title: Text(_isEditing ? l10n.editFakeCall : l10n.newFakeCall),
         actions: [
           TextButton(
             onPressed: _saving ? null : _save,
@@ -234,7 +256,7 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Save'),
+                : Text(l10n.save),
           ),
         ],
       ),
@@ -243,6 +265,13 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
+            Text(l10n.callType, style: theme.textTheme.titleSmall),
+            const SizedBox(height: 10),
+            _CallTypePicker(
+              selected: _callType,
+              onChanged: _selectCallType,
+            ),
+            const SizedBox(height: 24),
             Center(
               child: _CallerPhotoEditor(
                 photoPath: _photoPath,
@@ -251,99 +280,113 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            FilledButton.tonalIcon(
-              onPressed: _pickingContact ? null : _pickFromContacts,
-              icon: _pickingContact
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.contacts_outlined),
-              label: Text(
-                _pickingContact
-                    ? 'Opening contacts…'
-                    : 'Choose caller from contacts',
+            if (_callType.showsContactsPicker) ...[
+              FilledButton.tonalIcon(
+                onPressed: _pickingContact ? null : _pickFromContacts,
+                icon: _pickingContact
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.contacts_outlined),
+                label: Text(
+                  _pickingContact
+                      ? l10n.openingContacts
+                      : l10n.chooseCallerFromContacts,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Uses the system contact picker — only the contact you select '
-              'is shared with the app.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+              const SizedBox(height: 8),
+              Text(
+                l10n.contactsPickerHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
+              const SizedBox(height: 24),
+            ],
             TextFormField(
               controller: _nameController,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Caller name',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.person_outline),
+              decoration: InputDecoration(
+                labelText: _callType == CallType.messenger
+                    ? l10n.name
+                    : l10n.callerName,
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.person_outline),
+                hintText: _callType == CallType.messenger
+                    ? l10n.nameHint
+                    : null,
               ),
               validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+                  (v == null || v.trim().isEmpty) ? l10n.enterName : null,
             ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _numberController,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Caller number',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.phone_outlined),
+            if (_callType.showsIdentityField) ...[
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _numberController,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  labelText: _callType.identityFieldLabel(l10n),
+                  border: const OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                ),
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? l10n.enterValue : null,
               ),
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? 'Enter a number' : null,
-            ),
+            ],
             const SizedBox(height: 16),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.schedule),
-              title: const Text('Schedule date & time'),
+              title: Text(l10n.scheduleDateTime),
               subtitle: Text(_formatSchedule(_scheduledTime)),
               trailing: const Icon(Icons.chevron_right),
               onTap: _pickSchedule,
             ),
-            const Divider(height: 32),
-            RingtonePickerSection(
-              selectedPath: _ringtonePath,
-              onChanged: (path) => setState(() => _ringtonePath = path),
-            ),
+            if (_callType.showsRingtonePicker) ...[
+              const Divider(height: 32),
+              RingtonePickerSection(
+                selectedPath: _ringtonePath,
+                onChanged: (path) => setState(() => _ringtonePath = path),
+              ),
+            ],
             const Divider(height: 32),
             VoiceRecordingSection(
               recordingPath: _voiceRecordingPath,
               onChanged: (path) => setState(() => _voiceRecordingPath = path),
             ),
-            const Divider(height: 32),
-            Text('Background color', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                for (final color in _presetColors)
-                  _ColorDot(
-                    color: color,
-                    selected: _backgroundColor.toARGB32() == color.toARGB32(),
-                    onTap: () => setState(() => _backgroundColor = color),
-                  ),
-              ],
-            ),
+            if (_callType.showsBackgroundPicker) ...[
+              const Divider(height: 32),
+              Text(l10n.backgroundColor, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final color in _backgroundPresetsFor(_callType))
+                    _ColorDot(
+                      color: color,
+                      selected:
+                          _backgroundColor.toARGB32() == color.toARGB32(),
+                      onTap: () => setState(() => _backgroundColor = color),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 16),
+            if (_callType.showsDualSim)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.dualSimLook),
+                subtitle: Text(l10n.dualSimSubtitle),
+                value: _isDualSim,
+                onChanged: (v) => setState(() => _isDualSim = v),
+              ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Dual SIM look'),
-              subtitle: const Text('Shows a cosmetic SIM badge on the call screen'),
-              value: _isDualSim,
-              onChanged: (v) => setState(() => _isDualSim = v),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Night mode'),
-              subtitle: const Text('Darker styling on the fake call screen'),
+              title: Text(l10n.nightMode),
+              subtitle: Text(l10n.nightModeSubtitle),
               value: _isNightMode,
               onChanged: (v) => setState(() => _isNightMode = v),
             ),
@@ -359,7 +402,7 @@ class _CallSetupScreenState extends ConsumerState<CallSetupScreen> {
   }
 }
 
-const _presetColors = <Color>[
+const _phonePresetColors = <Color>[
   Color(0xFF1B4332),
   Color(0xFF1D3557),
   Color(0xFF4A1942),
@@ -369,6 +412,100 @@ const _presetColors = <Color>[
   Color(0xFF22223B),
   Color(0xFF1A1A2E),
 ];
+
+const _messengerPresetColors = <Color>[
+  Color(0xFF960E0A), // classic Messenger red
+  Color(0xFF7A0B08),
+  Color(0xFF5C0A2A),
+  Color(0xFF1D3557),
+  Color(0xFF0E1621),
+  Color(0xFF1B4332),
+  Color(0xFF2B2D42),
+  Color(0xFF4A1942),
+  Color(0xFF0F4C5C),
+  Color(0xFF22223B),
+];
+
+List<Color> _backgroundPresetsFor(CallType type) {
+  return type == CallType.messenger
+      ? _messengerPresetColors
+      : _phonePresetColors;
+}
+
+class _CallTypePicker extends StatelessWidget {
+  const _CallTypePicker({
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final CallType selected;
+  final ValueChanged<CallType> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      children: [
+        for (final type in CallType.values) ...[
+          if (type != CallType.values.first) const SizedBox(height: 8),
+          Material(
+            color: selected == type
+                ? type.accentColor.withValues(alpha: 0.14)
+                : Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => onChanged(type),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                child: Row(
+                  children: [
+                    CallTypeLogo(type: type, size: 40),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            type.label(l10n),
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            type.incomingLabel(l10n),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      selected == type
+                          ? Icons.check_circle_rounded
+                          : Icons.circle_outlined,
+                      color: selected == type
+                          ? type.accentColor
+                          : Theme.of(context).colorScheme.outline,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
 
 class _CallerPhotoEditor extends StatelessWidget {
   const _CallerPhotoEditor({
@@ -383,6 +520,7 @@ class _CallerPhotoEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final hasPhoto = photoPath != null &&
         photoPath!.isNotEmpty &&
         File(photoPath!).existsSync();
@@ -412,7 +550,7 @@ class _CallerPhotoEditor extends StatelessWidget {
                 child: IconButton.filledTonal(
                   onPressed: onClear,
                   icon: const Icon(Icons.close, size: 18),
-                  tooltip: 'Remove photo',
+                  tooltip: l10n.removePhoto,
                 ),
               ),
           ],
@@ -421,7 +559,7 @@ class _CallerPhotoEditor extends StatelessWidget {
         TextButton.icon(
           onPressed: onPickGallery,
           icon: const Icon(Icons.photo_library_outlined),
-          label: Text(hasPhoto ? 'Change photo' : 'Add photo'),
+          label: Text(hasPhoto ? l10n.changePhoto : l10n.addPhoto),
         ),
       ],
     );

@@ -36,6 +36,12 @@ class RingtoneOption {
       path: 'asset:audio/ringtone_soft.wav',
       isBundled: true,
     ),
+    RingtoneOption(
+      id: 'bundled_messenger',
+      title: 'Messenger',
+      path: 'asset:audio/facebook_call.mp3',
+      isBundled: true,
+    ),
   ];
 
   static RingtoneOption? matchStoredPath(String? stored) {

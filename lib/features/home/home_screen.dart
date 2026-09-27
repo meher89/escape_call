@@ -3,11 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/app_constants.dart';
 import '../../data/models/fake_call_profile.dart';
+import '../../l10n/l10n.dart';
 import '../../data/repositories/fake_call_repository.dart';
 import '../../services/scheduling_service.dart';
 import '../call_setup/call_setup_screen.dart';
+import '../call_setup/widgets/call_type_logos.dart';
 import '../fake_call_screen/fake_call_screen.dart';
 import '../settings/settings_screen.dart';
 
@@ -19,13 +20,14 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final upcoming = ref.watch(upcomingFakeCallsProvider);
     final theme = Theme.of(context);
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppConstants.appName),
+        title: Text(l10n.appName),
         actions: [
           IconButton(
-            tooltip: 'Settings',
+            tooltip: l10n.settings,
             onPressed: () {
               Navigator.of(context).pushNamed(SettingsScreen.routeName);
             },
@@ -36,7 +38,7 @@ class HomeScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openSetup(context, ref),
         icon: const Icon(Icons.add),
-        label: const Text('New call'),
+        label: Text(l10n.newCall),
       ),
       body: upcoming.isEmpty
           ? Center(
@@ -52,14 +54,13 @@ class HomeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'No upcoming calls',
+                      l10n.noUpcomingCalls,
                       style: theme.textTheme.headlineSmall,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Schedule a fake call with a caller, ringtone, and time. '
-                      'It will appear here until it rings or you cancel it.',
+                      l10n.noUpcomingCallsHint,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -73,7 +74,7 @@ class HomeScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
               children: [
                 Text(
-                  'Upcoming scheduled calls',
+                  l10n.upcomingScheduledCalls,
                   style: theme.textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
@@ -88,6 +89,7 @@ class HomeScreen extends ConsumerWidget {
                           profileId: profile.id,
                           callerName: profile.callerName,
                           callerNumber: profile.callerNumber,
+                          callType: profile.callType,
                         ),
                       );
                     },
@@ -117,23 +119,24 @@ class HomeScreen extends ConsumerWidget {
     WidgetRef ref,
     FakeCallProfile profile,
   ) async {
+    final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
+        final dialogL10n = dialogContext.l10n;
         return AlertDialog(
-          title: const Text('Cancel scheduled call?'),
+          title: Text(dialogL10n.cancelScheduledCallTitle),
           content: Text(
-            'This removes the fake call from ${profile.callerName} and '
-            'cancels its notification.',
+            dialogL10n.cancelScheduledCallBody(profile.callerName),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Keep'),
+              child: Text(dialogL10n.keep),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Cancel call'),
+              child: Text(dialogL10n.cancelCall),
             ),
           ],
         );
@@ -147,7 +150,7 @@ class HomeScreen extends ConsumerWidget {
 
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Cancelled call from ${profile.callerName}')),
+      SnackBar(content: Text(l10n.cancelledCallFrom(profile.callerName))),
     );
   }
 }
@@ -179,6 +182,7 @@ class _UpcomingCallTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final hasPhoto = profile.photoPath != null &&
         profile.photoPath!.isNotEmpty &&
         File(profile.photoPath!).existsSync();
@@ -217,11 +221,30 @@ class _UpcomingCallTile extends StatelessWidget {
                       style: theme.textTheme.titleMedium,
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      profile.callerNumber,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
+                    Row(
+                      children: [
+                        CallTypeLogo(type: profile.callType, size: 16),
+                        const SizedBox(width: 6),
+                        Text(
+                          profile.callType.shortLabel(l10n),
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: profile.callType.accentColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (profile.callerNumber.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              profile.callerNumber,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -234,12 +257,12 @@ class _UpcomingCallTile extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Edit',
+                tooltip: l10n.edit,
                 onPressed: onEdit,
                 icon: const Icon(Icons.edit_outlined),
               ),
               IconButton(
-                tooltip: 'Cancel',
+                tooltip: l10n.cancel,
                 onPressed: onCancel,
                 icon: Icon(
                   Icons.cancel_outlined,
@@ -252,11 +275,23 @@ class _UpcomingCallTile extends StatelessWidget {
                   if (value == 'edit') onEdit();
                   if (value == 'cancel') onCancel();
                 },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'preview', child: Text('Preview now')),
-                  PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  PopupMenuItem(value: 'cancel', child: Text('Cancel call')),
-                ],
+                itemBuilder: (context) {
+                  final menuL10n = context.l10n;
+                  return [
+                    PopupMenuItem(
+                      value: 'preview',
+                      child: Text(menuL10n.previewNow),
+                    ),
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(menuL10n.edit),
+                    ),
+                    PopupMenuItem(
+                      value: 'cancel',
+                      child: Text(menuL10n.cancelCall),
+                    ),
+                  ];
+                },
               ),
             ],
           ),

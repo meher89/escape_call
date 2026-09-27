@@ -1,0 +1,182 @@
+{
+  "@@locale": "en",
+  "appName": "Escape Call",
+  "settings": "Settings",
+  "newCall": "New call",
+  "noUpcomingCalls": "No upcoming calls",
+  "noUpcomingCallsHint": "Schedule a fake call with a caller, ringtone, and time. It will appear here until it rings or you cancel it.",
+  "upcomingScheduledCalls": "Upcoming scheduled calls",
+  "cancelScheduledCallTitle": "Cancel scheduled call?",
+  "cancelScheduledCallBody": "This removes the fake call from {name} and cancels its notification.",
+  "@cancelScheduledCallBody": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "keep": "Keep",
+  "cancelCall": "Cancel call",
+  "cancelledCallFrom": "Cancelled call from {name}",
+  "@cancelledCallFrom": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "edit": "Edit",
+  "cancel": "Cancel",
+  "previewNow": "Preview now",
+  "newFakeCall": "New fake call",
+  "editFakeCall": "Edit fake call",
+  "save": "Save",
+  "callType": "Call type",
+  "chooseCallerFromContacts": "Choose caller from contacts",
+  "openingContacts": "Opening contacts…",
+  "contactsPickerHint": "Uses the system contact picker — only the contact you select is shared with the app.",
+  "callerName": "Caller name",
+  "name": "Name",
+  "nameHint": "Tap to type the caller name",
+  "enterName": "Enter a name",
+  "enterValue": "Enter a value",
+  "callerNumber": "Caller number",
+  "phoneNumber": "Phone number",
+  "scheduleDateTime": "Schedule date & time",
+  "backgroundColor": "Background color",
+  "dualSimLook": "Dual SIM look",
+  "dualSimSubtitle": "Shows a cosmetic SIM badge on the call screen",
+  "nightMode": "Night mode",
+  "nightModeSubtitle": "Darker styling on the fake call screen",
+  "addPhoto": "Add photo",
+  "changePhoto": "Change photo",
+  "removePhoto": "Remove photo",
+  "pickFutureTime": "Pick a schedule time in the future.",
+  "scheduledFakeCallFrom": "Scheduled fake call from {name}",
+  "@scheduledFakeCallFrom": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "updatedAndRescheduled": "Updated and rescheduled {name}",
+  "@updatedAndRescheduled": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "savedButSchedulingFailed": "Saved profile, but scheduling failed: {message}",
+  "@savedButSchedulingFailed": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "couldNotOpenContacts": "Could not open contacts: {error}",
+  "@couldNotOpenContacts": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "ringtone": "Ringtone",
+  "ringtoneHint": "Bundled tones, or pick one from this device.",
+  "bundled": "Bundled",
+  "fromDevice": "From device",
+  "preview": "Preview",
+  "chooseDeviceRingtone": "Choose device ringtone",
+  "ringtoneEscapeDefault": "Escape Default",
+  "ringtoneClassicPulse": "Classic Pulse",
+  "ringtoneSoftChime": "Soft Chime",
+  "ringtoneMessenger": "Messenger",
+  "ringtoneCustom": "Custom ringtone",
+  "customVoice": "Custom voice",
+  "customVoiceHint": "Optional clip played after the fake call is answered.",
+  "recording": "Recording  {time}",
+  "@recording": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "voiceClipReady": "Voice clip ready",
+  "noCustomVoiceYet": "No custom voice yet",
+  "removeRecording": "Remove recording",
+  "stop": "Stop",
+  "recordCustomVoice": "Record custom voice",
+  "micAccessTitle": "Microphone access",
+  "micAccessBody": "Escape Call needs the microphone so you can record a short custom voice clip that plays when you answer the fake call.\n\nAudio stays on this device — nothing is uploaded.",
+  "continueAction": "Continue",
+  "notNow": "Not now",
+  "micBlockedTitle": "Microphone blocked",
+  "micBlockedBody": "Microphone permission is turned off for Escape Call. You can enable it in system settings to record a custom voice.",
+  "openSettings": "Open settings",
+  "micPermissionRequired": "Microphone permission is required to record.",
+  "recordingEmpty": "Recording was empty — try again.",
+  "couldNotStartRecording": "Could not start recording: {error}",
+  "@couldNotStartRecording": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "appearance": "Appearance",
+  "darkMode": "Dark mode",
+  "darkModeSubtitle": "Use the dark theme across the app",
+  "language": "Language",
+  "languageSubtitle": "App language",
+  "languageSystem": "System default",
+  "languageEnglish": "English",
+  "languageFrench": "Français",
+  "languageArabic": "العربية",
+  "defaultRingtone": "Default ringtone",
+  "defaultRingtoneHint": "Used when creating a new fake call.",
+  "about": "About",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "privacyPolicy": "Privacy policy",
+  "opensInBrowser": "Opens in your browser",
+  "aboutPrivacyBlurb": "Escape Call stores everything on this device. There is no account, login, or cloud sync.",
+  "couldNotOpenPrivacyLink": "Could not open privacy policy link.",
+  "callTypePhone": "Phone call",
+  "callTypePhoneShort": "Phone",
+  "callTypeWhatsApp": "WhatsApp",
+  "callTypeMessenger": "Messenger",
+  "incomingCall": "Incoming call",
+  "whatsappVoiceCall": "WhatsApp voice call",
+  "messengerVoiceCall": "Messenger voice call",
+  "audioCallFromMessenger": "Audio call from Messenger",
+  "onCall": "On call",
+  "decline": "Decline",
+  "answer": "Answer",
+  "accept": "Accept",
+  "end": "End",
+  "speaker": "Speaker",
+  "mute": "Mute",
+  "video": "Video",
+  "swipeUpToAccept": "Swipe up to accept",
+  "slideToAnswer": "Slide to answer",
+  "mobile": "Mobile",
+  "sim1": "SIM 1",
+  "unknownCaller": "Unknown",
+  "allowNotificationsTitle": "Allow notifications",
+  "allowNotificationsBody": "Escape Call needs notification permission so your scheduled fake call can alert you at the right time — including when the app is in the background.",
+  "allow": "Allow",
+  "allowExactAlarmsTitle": "Allow exact alarms",
+  "allowExactAlarmsBody": "On Android 12 and newer, Escape Call needs the \"Alarms & reminders\" permission so the fake call fires at the precise time you chose — even if the phone is in Doze / battery saver.\n\nYou will be taken to system settings to turn this on for Escape Call.",
+  "allowFullScreenTitle": "Allow full-screen calls",
+  "allowFullScreenBody": "To open the fake call over the lock screen like a real phone call, Android needs the full-screen intent permission (required on Android 14+).\n\nYou will be taken to system settings to allow this for Escape Call.",
+  "permissionStillRequiredTitle": "Permission still required",
+  "permissionStillRequiredBody": "These permissions are still off, so the fake call cannot be scheduled reliably:\n\n• {labels}",
+  "@permissionStillRequiredBody": {
+    "placeholders": {
+      "labels": { "type": "String" }
+    }
+  },
+  "ok": "OK",
+  "permNotifications": "Notifications",
+  "permExactAlarms": "Alarms & reminders (exact alarms)",
+  "permFullScreen": "Full-screen notifications",
+  "requiredPermissionsNotGranted": "Required permissions were not granted.",
+  "unableToScheduleInactive": "Unable to schedule — screen is no longer active.",
+  "exactAlarmsNotAllowed": "Exact alarms are not allowed. Enable Alarms & reminders in settings.",
+  "notificationsDisabled": "Notifications are disabled for this app.",
+  "fullScreenRequired": "Full-screen intent permission is required for lock-screen calls.",
+  "failedToSchedule": "Failed to schedule fake call.",
+  "unableToRescheduleInactive": "Unable to reschedule — screen is no longer active."
+}

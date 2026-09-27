@@ -98,6 +98,7 @@ class MainActivity : FlutterActivity() {
                         profileId = profileId,
                         callerName = call.argument<String>("callerName").orEmpty(),
                         callerNumber = call.argument<String>("callerNumber").orEmpty(),
+                        callType = call.argument<String>("callType").orEmpty().ifEmpty { "phone" },
                     )
                     result.success(null)
                 }
@@ -131,6 +132,7 @@ class MainActivity : FlutterActivity() {
             profileId,
             intent.getStringExtra(FakeCallAlarmScheduler.EXTRA_CALLER_NAME).orEmpty(),
             intent.getStringExtra(FakeCallAlarmScheduler.EXTRA_CALLER_NUMBER).orEmpty(),
+            intent.getStringExtra(FakeCallAlarmScheduler.EXTRA_CALL_TYPE).orEmpty().ifEmpty { "phone" },
         )
         // Consume so recreation does not re-open endlessly.
         intent.removeExtra(FakeCallAlarmScheduler.EXTRA_LAUNCH_FAKE_CALL)
@@ -348,11 +350,17 @@ class MainActivity : FlutterActivity() {
         @Volatile
         private var pendingLaunch: Map<String, String>? = null
 
-        fun storePendingLaunch(profileId: String, callerName: String, callerNumber: String) {
+        fun storePendingLaunch(
+            profileId: String,
+            callerName: String,
+            callerNumber: String,
+            callType: String = "phone",
+        ) {
             pendingLaunch = mapOf(
                 FakeCallAlarmScheduler.EXTRA_PROFILE_ID to profileId,
                 FakeCallAlarmScheduler.EXTRA_CALLER_NAME to callerName,
                 FakeCallAlarmScheduler.EXTRA_CALLER_NUMBER to callerNumber,
+                FakeCallAlarmScheduler.EXTRA_CALL_TYPE to callType,
             )
         }
 

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../core/utils/permission_dialogs.dart';
+import '../../l10n/l10n.dart';
 import '../../services/audio_service.dart';
 
 /// Record / preview / clear a custom voice clip for a fake-call profile.
@@ -31,8 +32,7 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
   Duration _elapsed = Duration.zero;
   Timer? _ticker;
   StreamSubscription<bool>? _previewSub;
-
-  AudioService get _audio => ref.read(audioServiceProvider);
+  AudioService? _audio;
 
   bool get _hasRecording =>
       widget.recordingPath != null &&
@@ -42,7 +42,8 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
   @override
   void initState() {
     super.initState();
-    _previewSub = ref.read(audioServiceProvider).onPreviewPlaying.listen((playing) {
+    _audio = ref.read(audioServiceProvider);
+    _previewSub = _audio!.onPreviewPlaying.listen((playing) {
       if (!mounted) return;
       setState(() => _previewPlaying = playing);
     });
@@ -52,10 +53,13 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
   void dispose() {
     _ticker?.cancel();
     _previewSub?.cancel();
-    // Best-effort stop; avoid awaiting in dispose.
-    unawaited(_audio.stopPreview());
-    if (_recording) {
-      unawaited(_audio.cancelRecording());
+    // Use cached service — ref is unsafe once dispose starts.
+    final audio = _audio;
+    if (audio != null) {
+      unawaited(audio.stopPreview());
+      if (_recording) {
+        unawaited(audio.cancelRecording());
+      }
     }
     super.dispose();
   }
@@ -66,15 +70,13 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
 
     if (!mounted) return false;
 
+    final l10n = context.l10n;
     final proceed = await showPermissionRationaleDialog(
       context: context,
-      title: 'Microphone access',
-      message:
-          'Escape Call needs the microphone so you can record a short custom '
-          'voice clip that plays when you answer the fake call.\n\n'
-          'Audio stays on this device — nothing is uploaded.',
-      confirmLabel: 'Continue',
-      cancelLabel: 'Not now',
+      title: l10n.micAccessTitle,
+      message: l10n.micAccessBody,
+      confirmLabel: l10n.continueAction,
+      cancelLabel: l10n.notNow,
     );
     if (!proceed) return false;
 
@@ -84,22 +86,19 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
     if (!mounted) return false;
 
     if (result.isPermanentlyDenied || result.isRestricted) {
+      final blockedL10n = context.l10n;
       final openSettings = await showPermissionRationaleDialog(
         context: context,
-        title: 'Microphone blocked',
-        message:
-            'Microphone permission is turned off for Escape Call. '
-            'You can enable it in system settings to record a custom voice.',
-        confirmLabel: 'Open settings',
+        title: blockedL10n.micBlockedTitle,
+        message: blockedL10n.micBlockedBody,
+        confirmLabel: blockedL10n.openSettings,
       );
       if (openSettings) {
         await openAppSettings();
       }
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Microphone permission is required to record.'),
-        ),
+        SnackBar(content: Text(context.l10n.micPermissionRequired)),
       );
     }
     return false;
@@ -107,11 +106,13 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
 
   Future<void> _toggleRecord() async {
     if (_busy) return;
+    final audio = _audio;
+    if (audio == null) return;
 
     if (_recording) {
       setState(() => _busy = true);
       try {
-        final path = await _audio.stopRecording();
+        final path = await audio.stopRecording();
         _ticker?.cancel();
         _ticker = null;
         setState(() {
@@ -121,7 +122,7 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
         widget.onChanged(path);
         if (path == null && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Recording was empty — try again.')),
+            SnackBar(content: Text(context.l10n.recordingEmpty)),
           );
         }
       } finally {
@@ -135,7 +136,7 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
 
     setState(() => _busy = true);
     try {
-      await _audio.startRecording();
+      await audio.startRecording();
       _ticker?.cancel();
       _elapsed = Duration.zero;
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -146,7 +147,7 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not start recording: $e')),
+          SnackBar(content: Text(context.l10n.couldNotStartRecording('$e'))),
         );
       }
     } finally {
@@ -156,37 +157,40 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
 
   Future<void> _togglePreview() async {
     if (!_hasRecording || _recording) return;
+    final audio = _audio;
+    if (audio == null) return;
 
     if (_previewPlaying) {
-      await _audio.stopPreview();
+      await audio.stopPreview();
       return;
     }
 
-    await _audio.playPreview(widget.recordingPath!);
+    await audio.playPreview(widget.recordingPath!);
   }
 
   Future<void> _clearRecording() async {
-    await _audio.stopPreview();
+    await _audio?.stopPreview();
     final path = widget.recordingPath;
     widget.onChanged(null);
     // Only delete files we own under voice_recordings/.
     if (path != null && path.contains('voice_recordings')) {
-      await _audio.deleteRecordingFile(path);
+      await _audio?.deleteRecordingFile(path);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final timerLabel = _formatDuration(_elapsed);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Custom voice', style: theme.textTheme.titleSmall),
+        Text(l10n.customVoice, style: theme.textTheme.titleSmall),
         const SizedBox(height: 4),
         Text(
-          'Optional clip played after the fake call is answered.',
+          l10n.customVoiceHint,
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -211,7 +215,7 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
                     const _RecordingDot(),
                     const SizedBox(width: 8),
                     Text(
-                      'Recording  $timerLabel',
+                      l10n.recording(timerLabel),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -229,12 +233,12 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Voice clip ready',
+                        l10n.voiceClipReady,
                         style: theme.textTheme.titleSmall,
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Remove recording',
+                      tooltip: l10n.removeRecording,
                       onPressed: _busy ? null : _clearRecording,
                       icon: const Icon(Icons.delete_outline),
                     ),
@@ -243,7 +247,7 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
                 const SizedBox(height: 8),
               ] else ...[
                 Text(
-                  'No custom voice yet',
+                  l10n.noCustomVoiceYet,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -259,7 +263,7 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
                         _recording ? Icons.stop_rounded : Icons.mic_rounded,
                       ),
                       label: Text(
-                        _recording ? 'Stop' : 'Record custom voice',
+                        _recording ? l10n.stop : l10n.recordCustomVoice,
                       ),
                       style: _recording
                           ? FilledButton.styleFrom(
@@ -271,14 +275,18 @@ class _VoiceRecordingSectionState extends ConsumerState<VoiceRecordingSection> {
                   ),
                   if (_hasRecording && !_recording) ...[
                     const SizedBox(width: 10),
-                    FilledButton.tonalIcon(
-                      onPressed: _busy ? null : _togglePreview,
-                      icon: Icon(
-                        _previewPlaying
-                            ? Icons.stop_rounded
-                            : Icons.play_arrow_rounded,
+                    // Must not sit bare in a Row — buttons expand to max width,
+                    // and Row gives non-flex children unbounded horizontal max.
+                    Flexible(
+                      child: FilledButton.tonalIcon(
+                        onPressed: _busy ? null : _togglePreview,
+                        icon: Icon(
+                          _previewPlaying
+                              ? Icons.stop_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
+                        label: Text(_previewPlaying ? l10n.stop : l10n.preview),
                       ),
-                      label: Text(_previewPlaying ? 'Stop' : 'Preview'),
                     ),
                   ],
                 ],
